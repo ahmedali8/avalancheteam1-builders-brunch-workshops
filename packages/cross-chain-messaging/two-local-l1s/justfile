@@ -80,6 +80,12 @@ _deploy name:
     avalanche blockchain deploy {{ name }} --local {{ versions }} \
       --signature-aggregator-version {{ aggregator }} --skip-update-check
 
+# avalanche-cli runs ONE local network per machine user, shared by every local L1 you have
+# deployed, not just chainA and chainB. So these recipes act on all of them:
+#   l1-stop / l1-start  pause and resume every local L1, keeping their state.
+#   l1-reset            `network clean` deletes the state of EVERY local L1, then boots these
+#                       two fresh. Only run it where no other local L1 matters to you.
+
 # Pause the local network, keeping chain state. `l1-start` resumes it.
 l1-stop:
     avalanche network stop --skip-update-check
@@ -87,12 +93,12 @@ l1-stop:
 l1-start:
     avalanche network start {{ versions }} --skip-update-check
 
-# Throw both chains away and boot fresh ones. `network clean` can leave the per-L1 node
-# clusters behind, so remove those too.
-# Each cleanup step may find nothing to remove; that's fine, so their output is hidden.
+# Throw away every local L1 (see above) and boot chainA and chainB fresh. `network clean`
+# can leave the per-L1 node clusters behind, so remove those too.
+# Those later cleanup steps may find nothing to remove; that's fine, so their output is hidden.
 l1-reset:
-    @echo "Removing any previous chainA / chainB…"
-    @-avalanche network clean --skip-update-check >/dev/null 2>&1
+    @echo "Wiping the local network: this deletes the state of every local L1…"
+    -avalanche network clean --skip-update-check
     @-avalanche node local destroy chainA-local-node-local-network --skip-update-check >/dev/null 2>&1
     @-avalanche node local destroy chainB-local-node-local-network --skip-update-check >/dev/null 2>&1
     @-avalanche blockchain delete chainA --skip-update-check >/dev/null 2>&1
